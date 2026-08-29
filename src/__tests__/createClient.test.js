@@ -507,11 +507,17 @@ describe('createClient', () => {
             [firstMiddleware, secondMiddleware, thirdMiddleware],
         );
 
+        // The accumulated value is ' first second third', but axios sanitizes request header
+        // values before they reach the transport: boundary whitespace and control characters
+        // are stripped (header-injection hardening). The assertion below is still about the
+        // middleware execution ORDER - only the leading-space artifact of the accumulator is gone.
         const requestMock = nock(config.HOST, {
-            reqheaders: { 'x-middleware': ' first second third' },
+            reqheaders: { 'x-middleware': 'first second third' },
         })
             .get('/list')
             .reply(400, 'data');
+
+        expect.assertions(3);
 
         try {
             await client.performRequest(createRequest(
@@ -524,5 +530,30 @@ describe('createClient', () => {
 
             expect(requestMock.isDone()).toBe(true);
         }
+    });
+
+    test('request header values are sanitized before they reach the transport', async () => {
+        const client = createClient(undefined, [{
+            onRequest: requestConfig => ({
+                ...requestConfig,
+                headers: {
+                    ...requestConfig.headers,
+                    'x-injected': '  value\r\nX-Smuggled: yes  ',
+                },
+            }),
+        }]);
+
+        // The CRLF is removed rather than escaped, so the smuggled header never becomes a header
+        // of its own, and the boundary whitespace is stripped.
+        const requestMock = nock(config.HOST, {
+            badheaders: ['x-smuggled'],
+            reqheaders: { 'x-injected': 'valueX-Smuggled: yes' },
+        })
+            .get('/list')
+            .reply(200, 'data');
+
+        await client.performRequest(createRequest('get', '/list'));
+
+        expect(requestMock.isDone()).toBe(true);
     });
 });
