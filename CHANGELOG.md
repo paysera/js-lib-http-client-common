@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `nock` upgraded from `^9.6.1` to `^13.5.6` (dev only). `nock@9` (2018) is not compatible with
   Node >= 12: intercepted responses crash with `ERR_INVALID_ARG_TYPE` in `IncomingMessage._destroy`,
   which made the `ClientWrapper` suite hang indefinitely against modern axios.
+- `license` changed from `ISC` to `MIT` and a `LICENSE` file added. `ISC` was the `npm init` default
+  left in place by the 2017 initial commit; every other published `@paysera/*` package is `MIT`.
 
 ### Added
 - `src/__tests__/smoke.test.js` - an end-to-end test against a real HTTP server (no mocking), so the
